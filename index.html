@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Gel Studio · Local gel editor</title>
+<style>
+:root{--ink:#172e35;--dim:#587078;--line:#dae2e3;--accent:#006e64;--pale:#e1f4ee;--paper:#fafcfc;--bg:#edf1f2;--rule:1px solid var(--line);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer;white-space:nowrap}
+button,.button,select{display:inline-flex;gap:7px;align-items:center;justify-content:center;height:35px;border:var(--rule);border-radius:8px;background:white;padding:0 12px;font-size:13px;font-weight:530;transition:background .12s,color .12s,border-color .12s}
+button:hover,select:hover{background:#f1f5f5;border-color:#b6c9ca}
+button:disabled{opacity:.45;cursor:default}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #61c7b7;outline-offset:2px}
+button.accent{background:var(--accent);color:white;border-color:transparent;font-weight:600}
+button.accent:hover{background:#00584f}
+button.subtle,button.link{border:none;background:transparent;color:var(--dim);padding:0 8px;height:30px;font-size:12px}
+button.link{font-weight:600;color:var(--accent)}
+button.subtle:hover,button.link:hover{background:#f0f5f4;color:var(--accent)}
+button.icon{width:32px;padding:0;height:32px;flex:none}
+svg{width:17px;height:17px;display:block;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+header,.row,.cluster,.brand,.actions,.segment,footer{display:flex;align-items:center}
+.row,header,footer{justify-content:space-between;gap:8px}
+.cluster,.actions{gap:8px}
+header{background:white;min-height:64px;padding:0 24px;border-bottom:var(--rule);position:relative;z-index:3}
+.brand{font-size:19px;font-weight:670;letter-spacing:-.75px;gap:10px}
+.brand svg{width:31px;height:31px}
+.muted,.hint{color:var(--dim);font-size:12px;font-weight:400;letter-spacing:0}
+.local{border-left:var(--rule);margin-left:8px;padding-left:17px;gap:5px}
+.local svg{width:14px;height:14px}
+#hero{flex:1;display:grid;place-items:center;padding:24px;overflow:auto;background:radial-gradient(ellipse at 50% 45%,#fdfefe,#edf2f1)}
+.welcome{width:min(100%,860px);display:grid;grid-template-columns:1fr 1fr;gap:45px;align-items:center;margin-bottom:4vh}
+.eyebrow{color:var(--accent);text-transform:uppercase;font-size:11px;letter-spacing:1.7px;font-weight:700}
+h1{margin:15px 0 16px;font-size:clamp(34px,4.1vw,48px);line-height:1.09;letter-spacing:-2px;font-weight:640;text-wrap:balance}
+p{margin:0}
+.welcome p{color:var(--dim);line-height:1.6;font-size:16px;text-wrap:pretty}
+#drop{position:relative;border:1.5px dashed #92aaa8;padding:40px 18px;border-radius:20px;background:#ffffffd9;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;text-align:center;box-shadow:0 12px 40px #31474508}
+#drop h2{font-size:19px;letter-spacing:-.4px;margin:2px 0 0}
+#drop .accent{height:42px;padding:0 20px;font-size:14px;margin:14px 0 4px}
+#drop>svg{width:124px;height:112px;margin:1px 0 8px}
+#demo{margin-top:19px;font-size:14px;padding:0 3px}
+#dragMask{position:fixed;inset:10px;z-index:12;border-radius:16px;border:2px dashed var(--accent);background:#edf8f5ee;display:grid;place-items:center;pointer-events:none;font-size:24px;font-weight:620;color:var(--accent)}
+#editor{display:grid;grid-template-columns:minmax(0,1fr) 322px;min-height:0;flex:1}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.tools{padding:0 18px;min-height:54px;background:var(--paper);border-bottom:var(--rule);gap:8px}
+.tools button{font-size:12px;height:30px}
+.segment{background:#e9eeee;padding:3px;gap:1px;border-radius:9px}
+.segment button{border:none;font-size:12px;color:var(--dim);background:none;padding:0 12px;height:27px;border-radius:6px}
+.segment button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #233f421b;color:var(--ink);font-weight:600}
+#view{flex:1;min-height:0;position:relative;overflow:hidden;background-color:#e6ebec;background-image:radial-gradient(#cbd3d5 0.65px,transparent .85px);background-size:14px 14px}
+#stage{display:block;width:100%;height:100%;touch-action:none;position:absolute;inset:0}
+#notice{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#163235eb;color:white;padding:7px 14px;border-radius:7px;font-size:12px;pointer-events:none;text-align:center;width:max-content;max-width:96%}
+footer{border-top:var(--rule);min-height:43px;padding:0 16px;background:var(--paper);font-size:12px;color:var(--dim)}
+#filename{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink);min-width:24px}
+#info,#outInfo{white-space:nowrap}
+#zoom{font-size:12px;min-width:52px}
+.zoom{flex:none;gap:0}
+.zoom .icon{width:27px;height:27px}
+aside{background:white;border-left:var(--rule);overflow-y:auto;overscroll-behavior:contain;min-height:0}
+section{padding:16px 19px;border-bottom:var(--rule)}
+h3{font-size:14px;letter-spacing:-.2px;margin:0;font-weight:620}
+section>.row:first-child{margin-bottom:10px;height:23px}
+#chips{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.chip{padding:3px 3px 5px;display:flex;height:auto;flex-direction:column;gap:5px;font-size:11.5px;border-radius:8px}
+.chip span{display:flex;gap:5px;align-items:center}
+.chip canvas{width:100%;object-fit:cover;height:56px;display:block;border-radius:5px;background:#eef2f2}
+.chip[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--pale);color:#004f49;font-weight:650}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%}
+#hist{display:block;width:100%;height:64px;background:#f4f7f7;border-radius:5px 5px 0 0;touch-action:none;cursor:ew-resize}
+.levels{position:relative;height:17px;background:linear-gradient(90deg,#142427,#fff);background-size:100% 5px;background-repeat:no-repeat}
+.levels input{position:absolute;top:-7px;left:-7px;width:calc(100% + 14px);height:20px;pointer-events:none}
+input[type=range]{margin:0;-webkit-appearance:none;appearance:none;min-width:0;accent-color:var(--accent);background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:#dce5e4;border-radius:9px}
+input[type=range]::-moz-range-track{height:4px;background:#dce5e4;border-radius:9px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;margin-top:-5px;border:1.5px solid #fff;background:var(--accent);box-shadow:0 0 0 1px #66847f65,0 1px 4px #13323425;border-radius:50%;pointer-events:auto}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid #fff;background:var(--accent);border-radius:50%;pointer-events:auto}
+.levels input::-webkit-slider-runnable-track{background:transparent}
+.levels input::-moz-range-track{background:transparent}
+.levels #black::-webkit-slider-thumb{background:#213537}
+.levels #white::-webkit-slider-thumb{background:#fff;border-color:#3b5555}
+input[type=number]{width:66px;font-size:12px;padding:4px 5px;height:29px;border:var(--rule);border-radius:6px;text-align:right;background:var(--paper)}
+.label{font-size:12px;color:#435a60;display:flex;gap:7px;align-items:center}
+#clip{font-size:11.5px;margin-top:9px}.clipToggle{font-size:11.5px;color:var(--dim);padding-top:6px;display:flex;gap:6px;align-items:center;cursor:pointer}.clipToggle span{font-weight:600}
+input[type=checkbox]{accent-color:var(--accent);cursor:pointer;margin:0}
+.switch{width:34px;height:20px;border-radius:20px;background:#cdd7d8;position:relative;appearance:none;-webkit-appearance:none}
+.switch:checked{background:var(--accent)}
+.switch:after{content:'';width:16px;height:16px;position:absolute;top:2px;left:2px;border-radius:50%;background:white;box-shadow:0 1px 4px #0002}
+.switch:checked:after{left:16px}
+.slider{gap:12px;margin:11px 0}
+.slider>input[type=range]{flex:1;height:20px;width:100%}
+.slider label{font-size:12px}
+#moreBG{padding-top:5px}
+#moreBG .row{margin:8px 0 0}
+#moreBG input[type=range]{min-width:46px;flex:1}
+#moreBG output{min-width:47px;text-align:right;font-size:12px}
+#angleN{width:71px}
+#angleButtons button{font-size:12px;height:31px;padding:0 8px}
+#angleButtons .stretch{flex:1}
+#end{border:0;display:grid;gap:12px}
+#end .row{margin:0}
+#end label{font-size:12px}
+#end .hint{font-size:11.5px}
+#export{gap:0}
+#save{border-radius:8px 0 0 8px}
+#more{border-radius:0 8px 8px 0;border-left:1px solid #ffffff50;width:30px;padding:0;height:35px}
+#menuWrap{position:relative}
+#menu{position:absolute;right:0;top:42px;z-index:5;width:225px;background:white;box-shadow:0 12px 40px #18313c22;border:var(--rule);border-radius:10px;padding:6px}
+#menu button{justify-content:start;width:100%;border:0;border-radius:5px;font-size:13px}
+#menu hr{border:none;border-top:var(--rule)}
+#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:10;color:white;background:#152e34;padding:10px 18px;border-radius:10px;max-width:95%;font-size:13px;box-shadow:0 4px 20px #0002}
+#toast.error{background:#953e2e}
+#help{width:min(480px,92vw);padding:24px;border:var(--rule);border-radius:15px;color:var(--ink);box-shadow:0 15px 55px #10202932}
+#help::backdrop{background:#0a232a59}
+#help h2{font-size:19px;letter-spacing:-.5px;margin:0}
+#help p{margin-top:15px;line-height:1.55;font-size:13px}
+#help p:last-child{border-top:var(--rule);padding-top:15px}
+@media(min-width:1250px){#editor{grid-template-columns:minmax(0,1fr) 342px}section{padding:18px 22px}}
+@media(max-height:800px){section{padding-top:12px;padding-bottom:12px}.chip canvas{height:47px}#hist{height:51px}header{min-height:56px}.tools{min-height:47px}}
+@media(max-width:960px){#editor{grid-template-columns:minmax(0,1fr) 300px}.local,#info{display:none}.tools{padding:0 10px}.tools button{padding:0 9px}#outInfo{font-size:11px}header{padding:0 14px}.welcome{gap:22px}}
+@media(max-width:760px){
+body{height:100dvh}#editor{display:flex;flex-direction:column}main{flex:none;height:49dvh;min-height:210px}aside{border:none;border-top:var(--rule);overflow:auto;flex:1}
+header{min-height:55px;position:sticky;top:0}.brand{font-size:17px;gap:6px}.brand svg{width:26px;height:26px}section{padding:16px 22px}.chip canvas{height:62px}
+#hero{padding:24px;display:flex;justify-content:center;align-items:safe center}#drop{padding:24px 10px}#drop>svg{height:83px}.welcome{grid-template-columns:1fr;max-width:410px;margin:0}.welcome p{font-size:14px}h1{font-size:34px;margin:8px 0}#demo{margin-top:10px}
+#askHelp{display:none}#filename{max-width:36vw}.actions{gap:5px}#outInfo{display:none}.tools{overflow-x:auto}.tools button{padding:0 8px;font-size:12px}#reset{padding:0 4px}.actions>button{padding:0 10px}#editTools{gap:5px}#save{padding:0 9px}
+}
+@media(max-width:535px){#cropMeta{display:none}#cropTools{padding:0 4px}#cropTools .cluster{gap:4px}#cropTools button{padding:0 6px}}@media(max-width:430px){#openTop span,#resetText,#cropMeta{display:none}#hero{padding:18px}.brand{font-size:16px}#openTop{padding:0 8px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v2M3 19l2-9h17l-2 9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 .6 6"/></symbol>
+<symbol id="cropIcon" viewBox="0 0 24 24"><path d="M6 2v15a1 1 0 0 0 1 1h15M2 6h15a1 1 0 0 1 1 1v15"/></symbol>
+<symbol id="turn" viewBox="0 0 24 24"><path d="M9 4h10v10H9zM12 21a9 9 0 0 1-9-9m-2 3 2-4 4 2"/></symbol>
+<symbol id="line" viewBox="0 0 24 24"><path d="M2 19h20M5 14l14-9"/><circle cx="4" cy="15" r="1.5"/><circle cx="20" cy="4" r="1.5"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006e64" stroke="none"/><path d="M6 8h4m-4 5h4m-4 4h4m-4 7h4m4-13h4m-4 6h4m-4 4h4m4-13h4m-4 7h4m-4 9h4" stroke="white" stroke-width="2.4"/></svg>Gel Studio<span class="local muted cluster"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Processed on your device</span></div>
+<div class="actions"><button class="subtle" id="askHelp">Quick guide</button>
+<button id="openTop" hidden aria-label="Open gel"><svg><use href="#folder"/></svg><span>Open gel</span></button>
+<div id="menuWrap" hidden><div class="cluster" id="export"><button class="accent" id="save"><svg><use href="#download"/></svg>Save TIFF</button><button class="accent" id="more" title="More formats and settings" aria-label="Other formats and settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button></div>
+<div id="menu" hidden><button id="savePNG">Save PNG · 8-bit</button><hr><button id="saveSettings">Save settings · JSON</button><button id="loadSettings">Load settings…</button><hr><button id="helpBtn">Quick guide</button></div></div>
+</div></header>
+<input type="file" id="file" accept=".tif,.tiff,.jpg,.jpeg,.png,.webp" hidden><input type="file" id="settings" accept=".json" hidden>
+<div id="hero">
+<div class="welcome"><div><div class="eyebrow">Protein gel editor</div>
+<h1>From color scan to grayscale gel.</h1>
+<p>Compare channels, adjust contrast and straighten your lanes. Save a new image with your settings recorded in the TIFF.</p>
+<button class="link" id="demo">Try a simulated gel <span aria-hidden="true">→</span></button>
+</div>
+<div id="drop">
+<svg viewBox="0 0 124 112" aria-hidden="true"><rect x="26" y="8" width="79" height="91" rx="6" transform="rotate(9 65 53)" fill="#e2e6fc" stroke="#a0aedd"/><rect x="19" y="13" width="79" height="91" rx="6" fill="#eff6f5" stroke="#acc9c5"/>
+<path d="M30 27h8m-8 8h8m-8 12h8m-8 7h8m-8 11h8m-8 15h8m-8 9h8m8-55h10m-10 13h10m-10 6h10m-10 27h10m6-46h10m-10 13h10m-10 24h10m6-37h10m-10 19h10m-10 18h10m-10 9h10" stroke="#8eabae" stroke-width="3"/>
+<path d="M45 64h11m5 0h11m6-17h10" stroke="#274a50" stroke-width="5"/>
+<path d="M13 25V7h18m55 0h18v18M13 92v17h18m55 0h18V92" stroke="#00766b" stroke-width="2.2"/></svg>
+<h2>Drop your gel here</h2><div class="muted">TIFF, PNG, JPEG or WebP</div>
+<button class="accent" id="browse"><svg><use href="#folder"/></svg>Choose image</button>
+<span class="muted">or paste from the clipboard</span></div></div>
+</div>
+<div id="editor" hidden>
+<main>
+<div class="tools row" id="normalTools">
+<div class="segment" aria-label="Preview"><button data-mode="result" aria-pressed="true">Processed</button><button data-mode="source" aria-pressed="false">Original</button><button data-mode="both" aria-pressed="false">Compare</button></div>
+<div class="cluster" id="editTools"><button id="crop" title="Adjust the crop on the complete original"><svg><use href="#cropIcon"/></svg>Crop</button><button id="reset" class="subtle" title="Reset to automatic suggestions"><svg><use href="#undo"/></svg><span id="resetText">Reset</span></button></div></div>
+<div class="tools row" id="cropTools" hidden><div class="cluster"><button id="full">Full image</button><button id="suggestCrop">Auto crop</button><button id="drawBox" title="Draw a new frame anywhere">Draw</button></div><span id="cropMeta" class="muted"></span><div class="cluster"><button id="cancel" class="subtle">Cancel</button><button class="accent" id="apply">Apply crop</button></div></div>
+<div id="view"><canvas id="stage" aria-label="Gel preview"></canvas><div id="notice" hidden></div></div>
+<footer><span id="filename"></span><span id="info"></span><div class="cluster zoom"><button class="subtle icon" id="minus" aria-label="Zoom out">−</button><button id="zoom" class="subtle" title="Fit image">Fit</button><button class="subtle icon" id="plus" aria-label="Zoom in">+</button><button id="fit" class="subtle">Fit</button></div></footer>
+</main>
+<aside id="controls">
+<section><div class="row"><h3>Channel</h3><button id="best" class="link">Auto</button></div>
+<div id="chips"></div><p id="mono" hidden class="hint">Grayscale source</p></section>
+<section><div class="row"><h3>Contrast</h3><div class="cluster"><button class="subtle" id="range">Full range</button><button class="link" id="auto">Auto</button></div></div>
+<canvas id="hist" width="600" height="120" aria-label="Intensity histogram before contrast, logarithmic counts"></canvas>
+<div class="levels"><input type="range" id="black" min="0" max="255" aria-label="Black point"><input type="range" id="white" min="0" max="255" aria-label="White point"></div>
+<div class="row"><label class="label">Black<input type="number" id="blackN" min="0" max="255"></label><label class="label">White<input type="number" id="whiteN" min="0" max="255"></label></div>
+<p class="hint" id="clip" title="Pixels strictly outside the display limits, over the entire crop before rotation."></p>
+<label class="clipToggle"><input id="highlight" type="checkbox">Show clipping<span style="color:#2656ce">Shadows</span>·<span style="color:#cb433c">Highlights</span></label></section>
+<section><div class="row"><h3><label for="bg">Even background</label></h3><input class="switch" id="bg" type="checkbox"></div>
+<p class="hint" id="bgHint">Optional correction for uneven staining.</p>
+<div id="moreBG" hidden>
+<div class="row"><label for="amount" class="label">Strength</label><input id="amount" type="range" min="0" max="100" step="1"><output id="amountO"></output></div>
+<div class="row"><label for="radius" class="label">Radius</label><input id="radius" type="range" min="8" max="500" step="1"><output id="radiusO"></output></div>
+</div></section>
+<section><div class="row"><h3>Rotation</h3><div class="cluster"><button class="subtle" id="zero">Reset</button><button id="tilt" class="link">Auto</button></div></div>
+<div class="row slider"><input type="range" id="angle" min="-7" max="7" step=".05" aria-label="Fine rotation"><label class="cluster"><input type="number" id="angleN" min="-45" max="45" step=".05" aria-label="Fine rotation in degrees">°</label></div>
+<div class="cluster" id="angleButtons"><button id="left" title="Turn 90° left" aria-label="Turn left by 90 degrees"><svg><use href="#turn"/></svg></button><button id="right" title="Turn 90° right" aria-label="Turn right by 90 degrees"><svg style="transform:scaleX(-1)"><use href="#turn"/></svg></button><button id="straight" class="stretch"><svg><use href="#line"/></svg><span id="straightLabel">Draw a level line</span></button></div></section>
+<section id="end"><div class="row"><label class="cluster" for="keep"><input type="checkbox" id="keep">Keep settings for next gel</label></div>
+<p class="hint" id="outInfo"></p>
+</section>
+</aside></div>
+<div id="dragMask" hidden>Drop to open</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="help"><div class="row"><h2>Quick guide</h2><button class="subtle icon" id="closeHelp" aria-label="Close">✕</button></div>
+<p><b>Open a scan.</b> Drop or paste one image. For single-page 8- or 16-bit grayscale or RGB TIFFs, Gel Studio reads sample values directly. PNG, JPEG and WebP use the browser’s 8-bit rendering. The size limit is 32 megapixels.</p>
+<p><b>Review the frame.</b> Blue gels get a suggested crop. Choose Crop to see the whole scan, move its edges or press Draw to select a new rectangle, then apply. Full image restores every pixel in the frame.</p>
+<p><b>Set the range.</b> Auto favors a channel with strong dark horizontal bands and estimates global levels inside the crop. Gray uses weighted RGB. Drag the histogram markers or type values. Show clipping highlights pixels outside the limits in the preview only. Original shows the source colors in the same frame. Hold the space bar for a quick check.</p>
+<p><b>Uneven stain?</b> Even background estimates slow changes around the bands. Choose a radius larger than the broadest band and check for halos or loss of faint features. Turn it off for a global contrast adjustment alone.</p>
+<p><b>Straighten.</b> Auto estimates a small tilt. Or draw along an edge that should be horizontal or vertical. The image rotates to the nearer axis. Press Escape to cancel. Use + and − to zoom and drag to pan.</p>
+<p><b>Reuse adjustments.</b> Keep settings carries the channel, levels and background controls to the next compatible scan. Crop and rotation start fresh. Save settings from the arrow menu for later. Load them with the original open to restore its frame and rotation as well.</p>
+<p><b>Find your export.</b> Look in your browser’s Downloads list or the folder you selected when saving. For example, <code>scan.tif</code> becomes <code>scan_gel.tif</code>. Files stay on your device.</p>
+<p><b>Save a display copy.</b> TIFF retains the input sample depth and records settings. PNG is 8-bit. TIFF and JSON include the original filename. For quantitative work, use the original scan.</p></dialog>
+<script>
+'use strict';
+
+// Classic TIFF, a single page of unsigned strips. Read native samples, bypassing
+// browser color management, ImageJ display windows, and canvas bit-depth limits.
+async function decodeTiff(arrayBuffer) {
+  const d = new DataView(arrayBuffer);
+  const check = (ok, msg = 'The TIFF is truncated or malformed.') => { if (!ok) throw new Error(msg); };
+  const within = (pos, n) => check(pos >= 0 && pos + n <= d.byteLength);
+  within(0, 8);
+  const order = d.getUint16(0), le = order === 0x4949;
+  const u16 = i => d.getUint16(i, le), u32 = i => d.getUint32(i, le);
+  check((le || order === 0x4d4d) && u16(2) === 42, 'Choose a classic TIFF. BigTIFF is unsupported.');
+  const dir = u32(4);
+  within(dir, 2);
+  const count = u16(dir), end = dir + 2 + count * 12;
+  within(end, 4);
+  const fields = new Map();
+  for (let pos = dir + 2; pos < end; pos += 12) fields.set(u16(pos), pos + 2);
+  function field(tag) {
+    const i = fields.get(tag);
+    if (!i) return null;
+    const type = u16(i), n = u32(i + 2), size = [0, 1, 1, 2, 4, 8][type];
+    check(n && size, 'Invalid or unsupported TIFF tag ' + tag + '.');
+    const p = n * size <= 4 ? i + 6 : u32(i + 6);
+    within(p, n * size);
+    return {n, type, p, at: k => {
+      check(k >= 0 && k < n);
+      const j = p + k * size;
+      if (type === 5) return u32(j) / u32(j + 4);
+      return type === 4 ? u32(j) : type === 3 ? u16(j) : d.getUint8(j);
+    }};
+  }
+  function integer(tag, fallback) {
+    const t = field(tag);
+    if (!t) return fallback;
+    check(t.n === 1 && [1, 3, 4].includes(t.type));
+    return t.at(0);
+  }
+  const desc = field(270);
+  const text = desc ? new TextDecoder().decode(new Uint8Array(arrayBuffer, desc.p, Math.min(desc.n, 4096))) : '';
+  const stack = /(?:^|\n)ImageJ=/.test(text) && [...text.matchAll(/^(?:images|channels|slices|frames)=(\d+)/gm)].some(m => +m[1] > 1);
+  check(!u32(end) && !fields.has(330) && !stack && integer(32997, 1) === 1 && !(integer(254, 0) & 2),
+    'This TIFF contains multiple images. Save a single plane or a flattened RGB copy first.');
+  check(!fields.has(324), 'Tiled TIFF is unsupported. Resave as a strip-based TIFF in Fiji.');
+  check(integer(274, 1) === 1, 'Unsupported TIFF orientation. Reorient and save a copy in Fiji first.');
+  const width = integer(256), height = integer(257), n = width * height;
+  check(width > 0 && height > 0 && n <= 32000000, 'TIFF dimensions must be positive and at most 32 megapixels.');
+  const samples = integer(277, 1), photo = integer(262), planar = integer(284, 1);
+  check(((photo === 0 || photo === 1) && samples === 1) || (photo === 2 && samples === 3),
+    'Choose a grayscale or three-channel RGB TIFF without alpha.');
+  const bits = field(258), depth = bits?.at(0), format = field(339);
+  for (const [t, value] of [[bits, depth], [format, 1]]) {
+    if (!t) continue;
+    check((t.n === 1 || t.n === samples) && t.type === 3 && Array.from({length:t.n}, (_, i) => t.at(i)).every(x => x === value),
+      'Choose an unsigned TIFF with equal bit depth in all channels.');
+  }
+  check(depth === 8 || depth === 16, 'Only 8- and 16-bit TIFF samples are supported.');
+  const compression = integer(259, 1), predictor = integer(317, 1);
+  check([1, 5, 8, 32946, 32773].includes(compression), 'Unsupported TIFF compression. Save an uncompressed copy in Fiji.');
+  check([1, 2].includes(planar) && [1, 2].includes(predictor), 'Unsupported TIFF layout or predictor.');
+  const rows = integer(278, height), perPlane = Math.ceil(height / rows);
+  const offsets = field(273), lengths = field(279);
+  check(rows && offsets && lengths && [3,4].includes(offsets.type) && [3,4].includes(lengths.type) &&
+    offsets.n === perPlane * (planar === 2 ? samples : 1) && offsets.n === lengths.n, 'Missing or inconsistent TIFF strips.');
+  const unit = integer(296, 2), units = unit === 2 ? 1 : unit === 3 ? 2.54 : 0;
+  const dx = field(282)?.at(0) * units, dy = field(283)?.at(0) * units;
+  const dpi = dx > 0 && dx <= 1000000 && Math.abs(dy / dx - 1) < 0.00001 ? dx : null;
+
+  function unpackBits(src, dst) {
+    let i = 0, j = 0;
+    while (i < src.length && j < dst.length) {
+      const a = src[i++];
+      if (a === 128) continue;
+      const run = a < 128 ? a + 1 : 257 - a;
+      check(j + run <= dst.length && i + (a < 128 ? run : 1) <= src.length);
+      if (a < 128) { dst.set(src.subarray(i, i + run), j); i += run; }
+      else dst.fill(src[i++], j, j + run);
+      j += run;
+    }
+    check(j === dst.length);
+  }
+  // TIFF LZW uses MSB-first packing and increases the code width one entry early.
+  function unpackLzw(src, dst) {
+    const prefix = new Uint16Array(4096), suffix = new Uint8Array(4096), stack = new Uint8Array(4096);
+    let bits = 9, next = 258, previous = -1, first = 0, i = 0, word = 0, available = 0, j = 0;
+    while (j < dst.length) {
+      while (available < bits) {
+        check(i < src.length);
+        word = (word << 8) | src[i++];
+        available += 8;
+      }
+      available -= bits;
+      const code = (word >>> available) & ((1 << bits) - 1);
+      if (code === 256) { bits = 9; next = 258; previous = -1; continue; }
+      check(code !== 257 && code <= next && (previous >= 0 || code < 256));
+      let a = code, top = 0;
+      if (a === next) { stack[top++] = first; a = previous; }
+      while (a >= 258) { stack[top++] = suffix[a]; a = prefix[a]; }
+      first = a;
+      check(j + top < dst.length);
+      dst[j++] = a;
+      while (top) dst[j++] = stack[--top];
+      if (previous >= 0 && next < 4096) {
+        prefix[next] = previous; suffix[next++] = first;
+        if (bits < 12 && next === (1 << bits) - 1) bits++;
+      }
+      previous = code;
+    }
+  }
+  async function inflate(src, dst) {
+    check(typeof DecompressionStream === 'function', 'This browser cannot inflate TIFF strips. Open an uncompressed TIFF.');
+    const reader = new Blob([src]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    let pos = 0;
+    try {
+      while (true) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        check(pos + value.length <= dst.length);
+        dst.set(value, pos); pos += value.length;
+      }
+      check(pos === dst.length);
+    } finally { await reader.cancel().catch(() => {}); }
+  }
+
+  const ArrayType = depth === 8 ? Uint8Array : Uint16Array;
+  const planes = Array.from({length:samples}, () => new ArrayType(n));
+  const stride = planar === 1 ? samples : 1;
+  for (let s = 0; s < offsets.n; s++) {
+    const start = (s % perPlane) * rows, pixels = Math.min(rows, height - start) * width;
+    const size = pixels * stride * (depth / 8), off = offsets.at(s), len = lengths.at(s);
+    within(off, len);
+    const src = new Uint8Array(arrayBuffer, off, len);
+    let data = src;
+    if (compression === 1) check(len >= size);
+    else {
+      data = new Uint8Array(size);
+      if (compression === 5) unpackLzw(src, data);
+      else if (compression === 32773) unpackBits(src, data);
+      else await inflate(src, data);
+    }
+    const view = new DataView(data.buffer, data.byteOffset, data.length);
+    for (let c = 0; c < stride; c++) {
+      const out = planes[planar === 1 ? c : Math.floor(s / perPlane)];
+      let prev = 0;
+      for (let i = 0, srcIndex = c, dstIndex = start * width; i < pixels; i++, srcIndex += stride, dstIndex++) {
+        let val = depth === 8 ? data[srcIndex] : view.getUint16(srcIndex * 2, le);
+        if (predictor === 2 && i % width) val += prev;
+        out[dstIndex] = val;
+        prev = out[dstIndex];
+      }
+    }
+  }
+  if (photo === 0) {
+    const max = (1 << depth) - 1, plane = planes[0];
+    for (let i = 0; i < n; i++) plane[i] = max - plane[i];
+  }
+  return {width, height, depth, planes, dpi};
+}
+
+// Single-strip little-endian BlackIsZero with an optional processing record.
+function encodeTiff(pixels, width, height, depth, dpi, description = '') {
+  const n = width * height, bytes = depth / 8;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+      ![8,16].includes(depth) || n !== pixels.length || n > 64000000)
+    throw new Error('Invalid dimensions, depth, or TIFF export buffer.');
+  const ascii = String(description || '').replace(/[^\x20-\x7e\r\n\t]/g, x => '\\u' + x.charCodeAt(0).toString(16).padStart(4,'0'));
+  const text = new TextEncoder().encode(ascii + '\0');
+  const hasDpi = Number.isFinite(dpi) && dpi >= 0.001 && dpi <= 1000000;
+  const count = 10 + (hasDpi ? 3 : 0) + (ascii ? 1 : 0);
+  const res = 8 + 2 + count * 12 + 4, meta = res + (hasDpi ? 16 : 0);
+  const offset = meta + (text.length > 4 ? text.length + text.length % 2 : 0);
+  const out = new Uint8Array(offset + n * bytes), view = new DataView(out.buffer);
+  const short = (i,v) => view.setUint16(i,v,true), long = (i,v) => view.setUint32(i,v,true);
+  short(0,0x4949); short(2,42); long(4,8); short(8,count);
+  let pos = 10;
+  function tag(id, value, type = 3, num = 1) {
+    short(pos,id); short(pos+2,type); long(pos+4,num); long(pos+8,value);
+    pos += 12;
+  }
+  tag(256,width,4); tag(257,height,4); tag(258,depth); tag(259,1); tag(262,1);
+  if (ascii) {
+    tag(270,text.length > 4 ? meta : 0,2,text.length);
+    out.set(text,text.length > 4 ? meta : pos - 4);
+  }
+  tag(273,offset,4); tag(277,1); tag(278,height,4); tag(279,n * bytes,4);
+  if (hasDpi) {
+    tag(282,res,5); tag(283,res+8,5); tag(296,2);
+    for (const i of [res,res+8]) { long(i,Math.round(dpi * 1000)); long(i+4,1000); }
+  }
+  tag(339,1);
+  if (depth === 8) out.set(pixels,offset);
+  else for (let i = 0; i < n; i++) short(offset + i * 2, pixels[i]);
+  return out;
+}
+// All measurements are in source pixels. Work only on copies of the selected region.
+const cap=(x,a,b)=>Math.max(a,Math.min(b,x)), round=Math.round;
+const fullBox=im=>({x:0,y:0,w:im.width,h:im.height});
+function plane(im,id) {
+  if(id<im.planes.length)return im.planes[id];
+  if(im.planes.length===1)return im.planes[0];
+  if(!im.gray){
+    const [r,g,b]=im.planes, y=im.gray=new r.constructor(r.length);
+    for(let i=0;i<y.length;i++) y[i]=round(.299*r[i]+.587*g[i]+.114*b[i]);
+  }
+  return im.gray;
+}
+function windowed(im,id,rect) {
+  let a=plane(im,id), {x,y,w,h}=rect, r=new a.constructor(w*h);
+  for(let j=0;j<h;j++) {const i=(j+y)*im.width+x;r.set(a.subarray(i,i+w),j*w);}
+  return r;
+}
+function quant(a,p) {return a[Math.floor((a.length-1)*p)]}
+function smooth(a,range) {
+  const r=new Float64Array(a.length), p=new Float64Array(a.length+1);
+  for(let i=0;i<a.length;i++)p[i+1]=p[i]+a[i];
+  for(let i=0;i<a.length;i++){
+    const lo=Math.max(0,i-range),hi=Math.min(a.length,i+range+1);
+    r[i]=(p[hi]-p[lo])/(hi-lo);
+  }
+  return r;
+}
+function bounds(a,threshold,minLen) {
+  let l=a.length,r=0,n=0;
+  for(let i=0;i<a.length;i++) {
+    n=a[i]>threshold?n+1:0;
+    if(n>=minLen){l=Math.min(l,i-n+1);r=i+1;}
+  }
+  return r>l ? [l,r] : null;
+}
+// Detect the blue gel sheet separately from its lanes. Fall back to the full frame on low confidence.
+function suggest(im) {
+  const f=fullBox(im), scale=Math.max(1,Math.ceil(f.w/960,f.h/960)), w=Math.floor(f.w/scale), h=Math.floor(f.h/scale);
+  const end=2**im.depth-1, channels=im.planes, c=channels.length;
+  if(c===1||w<80||h<80)return {frame:f,channel:0,blue:false};
+  const pix=channels.map(()=>new Float32Array(w*h)), xc=new Float32Array(w),yc=new Float32Array(h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+    let k=y*w+x, si=y*scale*im.width+x*scale;
+    for(let j=0;j<3;j++){
+      const p=channels[j];
+      pix[j][k]=(p[si]+p[si+scale-1]+p[si+(scale-1)*im.width]+p[si+(scale-1)*(im.width+1)])*(255/(4*end));
+    }
+    if(pix[2][k]-(pix[0][k]+pix[1][k])/2>40){xc[x]++;yc[y]++;}
+  }
+  const xb=bounds(xc,h*.11,Math.max(5,w*.06)),yb=bounds(yc,w*.08,Math.max(5,h*.06));
+  let blue=!!(xb&&yb&&xb[1]-xb[0]>w*.16&&yb[1]-yb[0]>h*.22);
+  let [x1,x2]=blue?xb:[0,w],[y1,y2]=blue?yb:[0,h], H=y2-y1,W=x2-x1;
+  const yStart=y1+round(H*.16), yEnd=y2-round(H*.08);
+  let best=-1,profile,channel=0;
+  // A band is locally darker than both flanks along the lane. Rank by this contrast across columns.
+  for(let j=0;j<3;j++){
+    const a=pix[j],b=new Float64Array(W),d=Math.max(2,round(H*.022))*w;
+    for(let x=x1;x<x2;x++) for(let y=yStart;y<yEnd;y++){
+      const i=y*w+x;
+      b[x-x1]+=Math.max(0,Math.min(a[i-d],a[i+d])-a[i]-1.5);
+    }
+    const s=smooth(b,Math.max(1,round(W*.007)));
+    const sorted=s.slice().sort();
+    const score=quant(sorted,.86)+quant(sorted,.70)-quant(sorted,.15);
+    if(score>best){best=score;profile=s;channel=j;}
+  }
+  let frame=f;
+  if(blue){
+    const sorted=profile.slice().sort(),base=quant(sorted,.15),peak=quant(sorted,.90);
+    const band=bounds(profile,base+.07*(peak-base),Math.max(3,round(W*.018)));
+    let a=x1,b=x2;
+    if(band&&peak-base>1.1*(yEnd-yStart)&&band[1]-band[0]>.12*W){
+      a=x1+band[0]; b=x1+band[1];
+    }
+    const margin=round(.027*H);
+    let x=Math.max(0,(a-margin)*scale),y=Math.max(0,(y1-round(.03*H))*scale);
+    const r=Math.min(f.w,(b+margin)*scale),bottom=Math.min(f.h,(y2-round(.012*H))*scale);
+    frame={x,y,w:r-x,h:bottom-y};
+    if(frame.w>.94*f.w&&frame.h>.94*f.h)frame=f;
+  }
+  return {frame,channel,blue};
+}
+function distribution(a,w,h,depth) {
+  const bins=new Uint32Array(2**depth), xs=Math.floor(w*.03), ys=Math.floor(h*.18), ye=h-Math.floor(h*.07);
+  const jump=Math.max(1,Math.floor(Math.sqrt(w*h/360000)));
+  let n=0,lo=bins.length-1,hi=0;
+  for(let y=ys;y<ye;y+=jump)for(let x=xs;x<w-xs;x+=jump){
+    let v=a[y*w+x];bins[v]++;n++;if(v<lo)lo=v;if(v>hi)hi=v;
+  }
+  const q=p=>{let t=p*(n-1);for(let i=lo;i<=hi;i++){t-=bins[i];if(t<0)return i;}return hi};
+  return {q,lo,hi};
+}
+function autoLevels(a,w,h,depth) {
+  const {q,lo,hi}=distribution(a,w,h,depth),max=2**depth-1;
+  if(hi-lo<max*.006)return [0,max];
+  let black=q(.0002)-lo < max*.012 ? lo : q(.0002),light=q(.95),dark=q(.015);
+  let white=Math.min(max,round(Math.max(q(.99),light+.23*(light-dark))));
+  if(white-black<max*.006)return [0,max];
+  return [black,white];
+}
+// Smooth upper-quantile reference surface. No per-lane masking or thresholding.
+function field(a,w,h,depth,radius) {
+  const {q}=distribution(a,w,h,depth),target=q(.90),high=q(.985), low=q(.55);
+  const step=Math.max(2,round(radius/3)),nx=Math.ceil(w/step)+1,ny=Math.ceil(h/step)+1;
+  const grid=new Float32Array(nx*ny),pick=Math.max(1,Math.ceil(radius/22));
+  const block=new a.constructor((Math.ceil((2*radius+1)/pick)+2)**2);
+  for(let gy=0;gy<ny;gy++)for(let gx=0;gx<nx;gx++) {
+    const left=Math.max(0,gx*step-radius),top=Math.max(0,gy*step-radius);
+    let n=0;
+    for(let y=top;y<=Math.min(h-1,gy*step+radius);y+=pick)
+      for(let x=left;x<=Math.min(w-1,gx*step+radius);x+=pick)
+        block[n++]=a[y*w+x];
+    grid[gy*nx+gx]=target-cap(quant(block.subarray(0,n).sort(),.83),low,high);
+  }
+  // Smooth the grid in both dimensions before interpolation.
+  let b=grid;
+  for(let stride of [1,nx,1,nx]) {
+    const out=new Float32Array(b.length);
+    for(let i=0;i<b.length;i++){
+      const p=stride===1? i%nx:Math.floor(i/nx);
+      out[i]=(.5*b[i]+.25*(p?b[i-stride]:b[i])+.25*(p===(stride===1?nx:ny)-1?b[i]:b[i+stride]));
+    }
+    b=out;
+  }
+  const ref=new Float32Array(w*h);
+  for(let y=0;y<h;y++) {
+    const j=Math.floor(y/step),v=y/step-j;
+    for(let x=0;x<w;x++) {
+      const i=Math.floor(x/step),u=x/step-i,k=j*nx+i;
+      ref[y*w+x]=(b[k]*(1-u)+b[k+1]*u)*(1-v)+(b[k+nx]*(1-u)+b[k+nx+1]*u)*v;
+    }
+  }
+  return ref;
+}
+function correct(a,ref,amount,max) {
+  const b=new a.constructor(a.length);
+  for(let i=0;i<a.length;i++) b[i]=cap(round(a[i]+ref[i]*amount/100),0,max);
+  return b;
+}
+function stretch(a,lo,hi,depth) {
+  const max=2**depth-1,lut=new a.constructor(max+1), r=new a.constructor(a.length);
+  for(let i=lo+1;i<=max;i++)lut[i]=Math.min(max,round(max*(i-lo)/(hi-lo)));
+  for(let i=0;i<a.length;i++)r[i]=lut[a[i]];
+  return r;
+}
+function geometry(w,h,degrees) {
+  const rad=degrees*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+  return {w:Math.ceil(Math.abs(w*c)+Math.abs(h*s)-1e-8),h:Math.ceil(Math.abs(w*s)+Math.abs(h*c)-1e-8),c,s};
+}
+// Inverse mapping, bilinear at non-right angles. The entire crop fits on the output canvas.
+function rotate(a,w,h,degrees,depth) {
+  if(!degrees)return {pixels:a,w,h};
+  const g=geometry(w,h,degrees), W=g.w,H=g.h,max=2**depth-1;
+  if(W*H>64000000)throw Error('Use a smaller crop before rotating this image.');
+  const b=new a.constructor(W*H);
+  if(degrees%90===0){
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      b[g.s>.5?x*W+h-1-y:g.s<-.5?(w-1-x)*W+y:g.c<0?a.length-1-y*w-x:y*w+x]=a[y*w+x];
+    }
+  } else {
+    b.fill(max);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const dx=x+.5-W/2,dy=y+.5-H/2;
+      const u=g.c*dx+g.s*dy+w/2, v=-g.s*dx+g.c*dy+h/2;
+      if(u<0||u>=w||v<0||v>=h)continue;
+      const sx=cap(u-.5,0,w-1),sy=cap(v-.5,0,h-1);
+      const i=Math.floor(sx),j=Math.floor(sy),f=sx-i,t=sy-j,k=j*w+i;
+      let kx=i<w-1?1:0,ky=j<h-1?w:0;
+      b[y*W+x]=round(((1-f)*a[k]+f*a[k+kx])*(1-t)+((1-f)*a[k+ky]+f*a[k+ky+kx])*t);
+    }
+  }
+  return {pixels:b,w:W,h:H};
+}
+// Measure horizontal agreement within short strips, not the slope between unrelated lanes.
+function estimateTilt(a,w,h) {
+  if(w<36||h<50)return 0;
+  const step=Math.max(1,Math.floor(Math.max(w,h)/850));
+  const grad=new Float32Array(w*h);
+  const off=Math.max(1,round(h*.002))*w;
+  for(let i=off;i<a.length-off;i++)grad[i]=a[i+off]-a[i-off];
+  const span=Math.max(24,Math.min(w-4,round(h*.16),round(w*.24)));
+  const ys=Math.max(Math.floor(h*.19),Math.ceil(.12*span)+3),ye=h-Math.max(Math.ceil(.12*span)+3,round(h*.08));
+  function energy(angle){
+    const slope=Math.tan(-angle*Math.PI/180),delta=[];
+    for(let j=0;j<span;j+=step){
+      const t=(j-span*.5)*slope,d=Math.floor(t);
+      delta.push([d*w+j,t-d]);
+    }
+    let e=0;
+    for(let x=Math.floor(w*.025);x+span<w;x+=Math.max(12,round(span*.65)))
+      for(let y=ys;y<ye;y+=step) {
+        let total=0,p=y*w+x;
+        for(let k=0;k<delta.length;k++){
+          const [dx,frac]=delta[k],i=p+dx;
+          const a=grad[i-w],b=grad[i],c=grad[i+w],d=grad[i+2*w];
+          total+=b+.5*frac*(c-a+frac*(2*a-5*b+4*c-d+frac*(3*(b-c)+d-a)));
+        }
+        e+=total*total;
+      }
+    return e;
+  }
+  let best=0,orig=energy(0),score=orig;
+  const test=d=>{let v=energy(d);if(v>score){score=v;best=d;}};
+  for(let i=-12;i<=12;i++)test(i/2);
+  const coarse=best;
+  for(let i=-9;i<=9;i++)test(coarse+i/20);
+  return score>orig*1.0004?round(best*100)/100:0;
+}
+const $=id=>document.getElementById(id),on=(id,f)=>$(id).onclick=f;
+const names=['Red','Green','Blue','Gray'],colors=['#c75c53','#278663','#5075bd','#718288'];
+const stage=$('stage'),g=stage.getContext('2d'), makeCanvas=()=>document.createElement('canvas');
+let im=null,initial,frame,channel,raw,adjusted,ref,output,max,black,white,auto=true,turn=0,angle=0;
+let sourceCanvas=makeCanvas(),resultCanvas=makeCanvas(),overview=null,hist;
+let newBox=false,mode='result',peeking=false,zoom=1,pan={x:0,y:0},cropBox=null,drawLine=false,drag=null,layout,noticeTimer,reading=false;
+function notify(t,err=false,ms=3500) {
+  clearTimeout(noticeTimer);$('toast').textContent=t;$('toast').className=err?'error':'';$('toast').hidden=false;
+  noticeTimer=setTimeout(()=>$('toast').hidden=true,ms);
+}
+function nextFrame(){return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}
+function drawRaster(canvas,width,height,planes,depth) {
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  const ctx=canvas.getContext('2d'),data=ctx.createImageData(width,height),dst=data.data,m=depth===16?257:1;
+  const [r,g=r,b=r]=planes;
+  for(let i=0,j=0;i<r.length;i++,j+=4) {
+    dst[j]=r[i]/m;dst[j+1]=g[i]/m;dst[j+2]=b[i]/m;dst[j+3]=255;
+  }
+  ctx.putImageData(data,0,0);
+}
+async function readImage(file) {
+  const head=new Uint8Array(await file.slice(0,32).arrayBuffer());
+  if(file.size>260000000)throw Error('Choose a file smaller than 260 MB.');
+  if((head[0]===73&&head[1]===73)||(head[0]===77&&head[1]===77)||/\.tiff?$/i.test(file.name))
+    return await decodeTiff(await file.arrayBuffer());
+  const png=head[0]===137&&head[1]===80;
+  if(png&&head[24]===16)throw Error('This PNG is 16-bit. Save as TIFF in Fiji to preserve all intensity levels.');
+  if(!png&&!(head[0]===255&&head[1]===216)&&!(head[0]===82&&head[8]===87))throw Error('Choose a TIFF, PNG, JPEG or WebP image.');
+  const img=await createImageBitmap(file),{width,height}=img,n=width*height;
+  if(n>32000000){img.close();throw Error('Choose an image up to 32 megapixels.');}
+  const temp=makeCanvas();temp.width=width;temp.height=height;
+  const c=temp.getContext('2d');c.fillStyle='white';c.fillRect(0,0,width,height);c.drawImage(img,0,0);img.close();
+  const data=c.getImageData(0,0,width,height).data,planes=[new Uint8Array(n),new Uint8Array(n),new Uint8Array(n)];
+  let mono=true;
+  for(let i=0;i<n;i++) {
+    for(let j=0;j<3;j++)planes[j][i]=data[4*i+j];
+    if(planes[0][i]!==planes[1][i]||planes[0][i]!==planes[2][i])mono=false;
+  }
+  return {width,height,depth:8,dpi:null,planes:mono?[planes[0]]:planes};
+}
+// Procedural illustration for the guided example. No user image is included in this file.
+function demo() {
+  const width=1320,height=950,planes=Array.from({length:3},()=>new Uint8Array(width*height));
+  let seed=74;
+  function random(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  const bands=[[83,136,192,238,292,335,395,458,533,624],[156,211,256,387,423,459,526,551,578],[156,211,256,387,423,459,526,551,578],[173,205,298,330,389,461,527,606],[205,270,329,389,395,460,528,606],[156,211,256,387,423,459,526,551,578]];
+  const specs=bands.map((v,i)=>v.map(k=>[k,(k===387||k===389)?70:10+random()*45,2+random()*3]));
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
+    const X=x-218,Y=y-105+(x-650)*.024, lane=Math.round((X-175)/104);
+    let v=random()*2.6-1.3, ink=0;
+    if(X>=0&&X<884&&Y>=0&&Y<722){
+      if(lane>=0&&lane<6){
+        const dx=(X-175-lane*104)/44;
+        for(let [k,m,s] of specs[lane])ink-=m*Math.exp(-.5*((Y-k-1.8*dx*dx)/s)**2-.65*dx**12);
+        if(Y<35&&Math.abs(dx)<.94)ink+=99;
+      }
+      v+=19*Math.sin(X/200)*Math.cos(Y/340)+9*Y/722;
+      planes[0][y*width+x]=cap(83+v+ink*.8,0,255);planes[1][y*width+x]=cap(95+v+ink,0,255);planes[2][y*width+x]=cap(172+v+ink*.33,0,255);
+    }else {
+      planes[0][y*width+x]=225+v;planes[1][y*width+x]=234+v;planes[2][y*width+x]=229+v;
+    }
+  }
+  return {width,height,planes,depth:8,dpi:300,name:'Simulated gel',demo:true};
+}
+function adjustments(){
+  return {channel,black,white,even:$('bg').checked,strength:+$('amount').value,radius:+$('radius').value};
+}
+function setAdjustments(v){
+  channel=v.channel;black=v.black;white=v.white;auto=false;
+  $('bg').checked=v.even;$('amount').value=v.strength;$('radius').value=v.radius;
+}
+function defaultSettings() {
+  frame={...initial.frame};channel=initial.channel;turn=angle=0;auto=true;
+  $('bg').checked=false;$('amount').value=75;
+  $('radius').value=cap(round(Math.min(frame.w,frame.h)*.16),16,500);
+}
+function resetView() {
+  zoom=1;pan={x:0,y:0};drag=null;
+}
+function openImage(data) {
+  const keep=im&&$('keep').checked, old=keep&&im.depth===data.depth&&im.planes.length===data.planes.length?adjustments():null;
+  im=data;max=2**im.depth-1;initial=suggest(im);overview=null;
+  cropBox=null;drawLine=false;peeking=false;$('highlight').checked=false;
+  defaultSettings();if(old)setAdjustments(old);
+  $('hero').hidden=true;$('editor').hidden=false;$('menuWrap').hidden=false;$('openTop').hidden=false;
+  $('file').value='';$('filename').textContent=im.name;$('filename').title=im.name;
+  $('info').textContent=im.width+' × '+im.height+' · '+im.depth+'-bit '+(im.planes.length===1?'gray':'RGB');
+  for(let id of ['black','white','blackN','whiteN'])$(id).max=max;
+  $('mono').hidden=im.planes.length!==1;
+  $('best').hidden=im.planes.length===1;
+  $('chips').hidden=im.planes.length===1;
+  setupFrame();showMode('result');toolState();
+  if(keep&&!old)notify('Source format changed. Automatic settings applied.',true);
+  else if(old)notify('Kept channel, background and contrast. Check the new frame.');
+  else if(frame.w!==im.width||frame.h!==im.height)notify('Auto crop applied. Choose Crop to check the full scan.',false,4500);
+  else $('toast').hidden=true;
+}
+async function load(file) {
+  if(!file||reading)return;
+  if(/\.json$/i.test(file.name)){await restore(file);return}
+  reading=true;notify('Opening image…',false,30000);
+  try{
+    await nextFrame(); const data=await readImage(file);data.name=file.name||'Pasted image';openImage(data);
+  }catch(e){notify(e.message||'Unable to open that image.',true,9000)}
+  finally{reading=false;$('file').value=''}
+}
+function makeChips() {
+  const box=$('chips');box.replaceChildren();
+  if(im.planes.length===1)return;
+  const {x,y,w,h}=frame;
+  for(let id=0;id<4;id++){
+    const btn=document.createElement('button'),thumb=makeCanvas(),txt=document.createElement('span'),dot=document.createElement('i');
+    dot.className='dot';dot.style.backgroundColor=colors[id];txt.append(dot,names[id]);btn.append(thumb,txt);box.append(btn);
+    btn.className='chip';btn.title=names[id]+(id===initial.channel?' · Auto selection':'');
+    const width=140,height=128,s=new im.planes[0].constructor(width*height),p=plane(im,id);
+    const ww=Math.min(w,h*width/height),hh=Math.min(h,w*height/width);
+    for(let j=0;j<height;j++)for(let i=0;i<width;i++)
+      s[j*width+i]=p[(y+Math.floor((h-hh)/2+(j+.5)*hh/height))*im.width+x+Math.floor((w-ww)/2+(i+.5)*ww/width)];
+    drawRaster(thumb,width,height,[stretch(s,...autoLevels(s,width,height,im.depth),im.depth)],im.depth);
+    btn.onclick=()=>chooseChannel(id);
+  }
+}
+function setupFrame(){
+  resetView();makeChips();
+  drawRaster(sourceCanvas,frame.w,frame.h,im.planes.map((_,i)=>windowed(im,i,frame)),im.depth);
+  chooseChannel(channel,false);syncRotation();
+}
+function chooseChannel(id,reset=true) {
+  if(reset)auto=true;
+  channel=id;raw=windowed(im,id,frame);ref=null;
+  Array.from($('chips').children).forEach((el,i)=>el.setAttribute('aria-pressed',i===id));
+  updateField();
+}
+function updateField(){
+  const enabled=$('bg').checked,{w,h}=frame;
+  $('moreBG').hidden=!enabled;$('bgHint').textContent=enabled?'Use a radius wider than the broadest band.':'Optional correction for uneven staining.';
+  $('radiusO').textContent=$('radius').value+' px';$('amountO').textContent=$('amount').value+'%';
+  if(enabled&&!ref)ref=field(raw,w,h,im.depth,+$('radius').value);
+  adjusted=enabled?correct(raw,ref,+$('amount').value,max):raw;
+  hist=new Uint32Array(max+1);
+  for(let i=0;i<adjusted.length;i++)hist[adjusted[i]]++;
+  if(auto)[black,white]=autoLevels(adjusted,w,h,im.depth);
+  applyLevels();
+}
+function applyLevels() {
+  $('black').value=$('blackN').value=black;$('white').value=$('whiteN').value=white;
+  const c=$('hist'),ctx=c.getContext('2d'),w=c.width,h=c.height;
+  const counts=new Uint32Array(256);let under=0,over=0;
+  for(let i=0;i<=max;i++){
+    counts[Math.floor(i*256/(max+1))]+=hist[i];if(i<black)under+=hist[i];if(i>white)over+=hist[i];
+  }
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#8ca7a7';const peak=Math.log1p(Math.max(...counts))||1;
+  for(let i=0;i<256;i++) ctx.fillRect(i*w/256,h,Math.ceil(w/256),-(h-8)*Math.log1p(counts[i])/peak);
+  ctx.fillStyle='#1e3c4030';ctx.fillRect(0,0,w*black/max,h);ctx.fillRect(w*white/max,0,w,h);
+  ctx.fillStyle='#006e64';for(let k of [black,white])ctx.fillRect(cap(round(w*k/max)-1,0,w-2),0,2,h);
+  const fmt=n=>n&&n*100/adjusted.length<.01?'<0.01%':(n*100/adjusted.length).toFixed(2)+'%';
+  $('clip').textContent='Clipped in crop · '+fmt(under)+' black · '+fmt(over)+' white';
+  output=stretch(adjusted,black,white,im.depth);
+  drawRaster(resultCanvas,frame.w,frame.h,[output],im.depth);
+  if($('highlight').checked){
+    const ctx=resultCanvas.getContext('2d'),d=ctx.getImageData(0,0,frame.w,frame.h),px=d.data;
+    for(let i=0,k=0;i<adjusted.length;i++,k+=4){
+      if(adjusted[i]<black){px[k]=35;px[k+1]=93;px[k+2]=249;}
+      if(adjusted[i]>white){px[k]=247;px[k+1]=80;px[k+2]=68;}
+    }
+    ctx.putImageData(d,0,0);
+  }
+  refresh();
+}
+function setLevel(id,v){
+  if(!Number.isFinite(v))return applyLevels();
+  auto=false;
+  if(id==='black')black=cap(round(v),0,white-1);
+  else white=cap(round(v),black+1,max);
+  applyLevels();
+}
+function syncRotation() {
+  $('angleN').value=angle;$('angle').min=-Math.max(7,Math.abs(angle));$('angle').max=Math.max(7,Math.abs(angle));$('angle').value=angle;
+  const area=geometry(frame.w,frame.h,turn+angle);
+  $('outInfo').textContent='TIFF · '+area.w+' × '+area.h+' px · '+im.depth+'-bit grayscale';
+  refresh();
+}
+function setRotation(next) {
+  angle=round(cap(next,-45,45)*100)/100;
+  syncRotation();
+}
+function showMode(m) {
+  mode=m;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  resetView();refresh();
+}
+function toolState(){
+  const active=!!cropBox;
+  $('normalTools').hidden=active;$('cropTools').hidden=!active;
+  $('controls').inert=active;$('controls').style.opacity=active?'.53':'';
+  $('save').disabled=$('more').disabled=active||drawLine;
+  $('notice').hidden=!drawLine&&!active;
+  $('drawBox').classList.toggle('accent',newBox);
+  $('notice').textContent=active?(newBox?'Drag to select a new frame.':'Drag the frame or its edges.'):'Draw along a band or lane to align it. Esc cancels.';
+  $('straightLabel').textContent=drawLine?'Cancel line':'Draw a level line';
+  refresh();
+}
+let raf=0;
+function refresh(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})}
+function paint() {
+  if(!im)return;
+  const width=stage.clientWidth,height=stage.clientHeight,ratio=Math.min(3,devicePixelRatio||1);
+  if(!width||!height)return;
+  if(stage.width!==round(width*ratio)||stage.height!==round(height*ratio)){stage.width=round(width*ratio);stage.height=round(height*ratio);}
+  g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,width,height);
+  const view=cropBox?'crop':peeking?'source':mode,dual=view==='both',cw=dual?width/2:width;
+  const src=cropBox?overview:sourceCanvas,deg=cropBox?0:turn+angle,dims=geometry(src.width,src.height,deg);
+  const pad=width<490?12:24,top=cropBox||drawLine?48:dual?37:pad,bottom=pad;
+  const fit=Math.max(.0001,Math.min((cw-2*pad)/dims.w,(height-top-bottom)/dims.h));
+  const sc=fit*(cropBox?1:zoom),hh=dims.h*sc,ww=dims.w*sc;
+  pan.x=cap(pan.x,-Math.max(0,(ww-cw+2*pad)/2),Math.max(0,(ww-cw+2*pad)/2));
+  pan.y=cap(pan.y,-Math.max(0,(hh-height+top+bottom)/2),Math.max(0,(hh-height+top+bottom)/2));
+  $('zoom').textContent=(sc<.095?(100*sc).toFixed(1):round(sc*100))+'%';
+  $('minus').disabled=!!cropBox||zoom<=1;$('plus').disabled=!!cropBox||zoom>=12;
+  $('zoom').disabled=$('fit').disabled=!!cropBox;
+  stage.style.cursor=cropBox||drawLine?'crosshair':zoom>1?'grab':'default';
+  for(let i=0;i<(dual?2:1);i++) {
+    const cx=cw*(i+.5)+(cropBox?0:pan.x),cy=(height+top-bottom)/2+(cropBox?0:pan.y);
+    g.save();g.beginPath();g.rect(i*cw,0,cw,height);g.clip();
+    if(!i)layout={x:cx-ww/2,y:cy-hh/2,sc};
+    g.shadowColor='#17313d26';g.shadowBlur=15;g.shadowOffsetY=3;
+    g.fillStyle='white';g.fillRect(cx-ww/2,cy-hh/2,ww,hh);g.shadowColor='transparent';
+    g.translate(cx,cy);g.rotate(deg*Math.PI/180);g.imageSmoothingEnabled=sc<3||deg%90!==0;g.imageSmoothingQuality='high';
+    g.drawImage((dual?i===0:view!=='result')?src:resultCanvas,-src.width*sc/2,-src.height*sc/2,src.width*sc,src.height*sc);g.restore();
+    if(dual) {
+      g.save();g.fillStyle='#36525a';g.font='600 12px -apple-system, sans-serif';g.textAlign='center';
+      g.fillText(i?'Processed':'Original',cw*(i+.5),24);g.restore();
+    }
+  }
+  if(cropBox){
+    const {x,y,w,h}=cropBox,X=layout.x+x*sc,Y=layout.y+y*sc,W=w*sc,H=h*sc;
+    g.save();g.fillStyle='#0a252d82';g.beginPath();g.rect(layout.x,layout.y,ww,hh);g.rect(X,Y,W,H);g.fill('evenodd');
+    g.strokeStyle='white';g.lineWidth=1.5;g.strokeRect(X,Y,W,H);g.strokeStyle='#007367';g.lineWidth=1;g.strokeRect(X-1,Y-1,W+2,H+2);
+    g.fillStyle='white';
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==1||j!==1){g.fillRect(X+i*W/2-4,Y+j*H/2-4,8,8);g.strokeRect(X+i*W/2-4,Y+j*H/2-4,8,8)}
+    g.restore();$('cropMeta').textContent=w+' × '+h+' px';
+  }
+  if(drawLine&&drag){
+    g.save();g.strokeStyle='#00e7bd';g.lineWidth=2.5;g.shadowColor='#001c2c';g.shadowBlur=3;
+    g.beginPath();g.moveTo(drag.x,drag.y);g.lineTo(drag.last.x,drag.last.y);g.stroke();g.restore();
+  }
+}
+function startCrop(){
+  drawLine=false;newBox=false;drag=null;peeking=false;
+  if(!overview){overview=makeCanvas();drawRaster(overview,im.width,im.height,im.planes,im.depth);}
+  cropBox={...frame};toolState();
+}
+function finishCrop(apply) {
+  if(!cropBox)return;
+  if(apply){frame={...cropBox};setupFrame();}
+  cropBox=null;drag=null;toolState();
+}
+function point(e) {
+  let box=stage.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top};
+}
+function imagePoint(p){
+  return {x:cap(round((p.x-layout.x)/layout.sc),0,im.width),y:cap(round((p.y-layout.y)/layout.sc),0,im.height)};
+}
+function cropHit(p){
+  if(newBox)return 'new';
+  const {x,y,w,h}=cropBox,d=9/layout.sc;
+  if(p.x<x-d||p.x>x+w+d||p.y<y-d||p.y>y+h+d)return 'new';
+  const ax=Math.abs(x-p.x)<=d?'l':Math.abs(x+w-p.x)<=d?'r':'';
+  const ay=Math.abs(y-p.y)<=d?'t':Math.abs(y+h-p.y)<=d?'b':'';
+  return (ax+ay)||'move';
+}
+stage.onpointerdown=e=>{
+  if(!im||!layout||!e.isPrimary||e.button!==0)return;
+  const p=point(e);
+  stage.setPointerCapture(e.pointerId);
+  drag={...p,last:p,pan:{...pan}};
+  if(cropBox){drag.start=imagePoint(p);drag.box={...cropBox};drag.kind=e.shiftKey?'new':cropHit(drag.start);}
+};
+stage.onpointermove=e=>{
+  if(!im||!layout||!e.isPrimary)return;
+  const p=point(e);
+  if(!drag){
+    if(cropBox)stage.style.cursor=({move:'move',l:'ew-resize',r:'ew-resize',b:'ns-resize',t:'ns-resize',lt:'nwse-resize',rb:'nwse-resize',rt:'nesw-resize',lb:'nesw-resize'})[cropHit(imagePoint(p))]||'crosshair';
+    return;
+  }
+  drag.last=p;
+  if(cropBox){
+    const s=drag.start,q=imagePoint(p),k=drag.kind,{x,y,w,h}=drag.box,minW=Math.min(im.width,8),minH=Math.min(im.height,8);
+    if(k==='move'){
+      cropBox.x=cap(x+q.x-s.x,0,im.width-w);cropBox.y=cap(y+q.y-s.y,0,im.height-h);
+    }else if(k==='new'){
+      if(Math.abs(q.x-s.x)>=minW&&Math.abs(q.y-s.y)>=minH)
+        cropBox={x:Math.min(s.x,q.x),y:Math.min(s.y,q.y),w:Math.abs(q.x-s.x),h:Math.abs(q.y-s.y)};
+    }else {
+      let l=k.includes('l')?Math.min(q.x,x+w-minW):x, r=k.includes('r')?Math.max(q.x,x+minW):x+w;
+      let t=k.includes('t')?Math.min(q.y,y+h-minH):y,b=k.includes('b')?Math.max(q.y,y+minH):y+h;
+      cropBox={x:l,y:t,w:r-l,h:b-t};
+    }
+  }else if(!drawLine&&zoom>1)pan={x:drag.pan.x+p.x-drag.x,y:drag.pan.y+p.y-drag.y};
+  refresh();
+};
+stage.onpointerup=e=>{
+  if(!drag||!e.isPrimary)return;
+  if(cropBox&&newBox){newBox=false;toolState();}
+  if(drawLine) {
+    const p=point(e),dx=p.x-drag.x,dy=p.y-drag.y;
+    if(Math.hypot(dx,dy)>14){
+      let phi=Math.atan2(dy,dx)*180/Math.PI;
+      let next=angle-(phi-round(phi/90)*90);
+      if(next>45){next-=90;turn+=90;}if(next< -45){next+=90;turn-=90;}
+      turn=turn%360;drawLine=false;setRotation(next);toolState();
+    }else notify('Draw a longer line along a band or lane.');
+  }
+  drag=null;refresh();
+};
+stage.onpointercancel=()=>{drag=null;refresh()};
+new ResizeObserver(refresh).observe($('view'));
+function record() {
+  const geo=geometry(frame.w,frame.h,angle+turn);
+  return {app:'Gel Studio',version:1,source:{name:im.name,width:im.width,height:im.height,depth:im.depth,channels:im.planes.length,dpi:im.dpi},
+    crop:{...frame},...adjustments(),channelName:im.planes.length===1?'Gray':names[channel],
+    turn,angle,clockwiseDegrees:angle+turn,backgroundMethod:$('bg').checked?'Smoothed local 83rd percentile, offset to interior P90':'Off',
+    output:{width:geo.w,height:geo.h,depth:im.depth},steps:'Crop from upper left in pixels, select channel, optional field correction, linear stretch, rotate clockwise with white padding. Display copy.'};
+}
+function download(blob,ext,sourceName) {
+  const a=document.createElement('a'),url=URL.createObjectURL(blob);
+  const base=sourceName.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[\/\\:*?"<>|]/g,'-');
+  a.download=base+'_gel.'+ext;a.href=url;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),45000);
+  notify('Look for '+a.download+' in your browser’s Downloads list.',false,5500);
+}
+async function save(ext) {
+  if(!im||cropBox||drawLine)return;
+  try {
+    const meta=record();
+    if(ext==='json'){download(new Blob([JSON.stringify(meta,null,2)],{type:'application/json'}),ext,meta.source.name);return}
+    const {pixels,w,h}=rotate(output,frame.w,frame.h,angle+turn,im.depth);
+    if(ext==='tif'){
+      const data=encodeTiff(pixels,w,h,im.depth,im.dpi,JSON.stringify(meta));
+      download(new Blob([data],{type:'image/tiff'}),ext,meta.source.name);
+    }else {
+      const c=makeCanvas();drawRaster(c,w,h,[pixels],im.depth);
+      const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+      if(!blob)throw Error('PNG is too large for the browser. Choose TIFF.');
+      download(blob,ext,meta.source.name);
+    }
+  }catch(e){notify(e.message,true,6500)}
+}
+async function restore(file) {
+  try{
+    if(!im)throw Error('Open the gel first, then load its settings.');
+    if(file.size>50000)throw Error('Choose a Gel Studio settings JSON file.');
+    const r=JSON.parse(await file.text()),s=r.source,b=r.crop;
+    const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+    if(r.app!=='Gel Studio'||r.version!==1||!s||!b)throw Error('Choose a Gel Studio settings JSON file.');
+    if(s.depth!==im.depth||s.channels!==im.planes.length)throw Error('The channel count or bit depth differs from this gel.');
+    if(!int(r.channel,0,s.channels===1?0:3)||!int(r.black,0,max-1)||!int(r.white,r.black+1,max)||!int(r.radius,8,500)||
+      !int(r.strength,0,100)||typeof r.even!=='boolean'||!Number.isFinite(r.angle)||Math.abs(r.angle)>45||!int(r.turn,-360,360)||r.turn%90||
+      !int(b.x,0,s.width-1)||!int(b.y,0,s.height-1)||!int(b.w,1,s.width-b.x)||!int(b.h,1,s.height-b.y))throw Error('Invalid settings values.');
+    const same=s.width===im.width&&s.height===im.height&&s.name===im.name;
+    cropBox=null;drawLine=false;
+    $('highlight').checked=false;
+    if(same){frame={x:b.x,y:b.y,w:b.w,h:b.h};turn=r.turn;angle=r.angle;}
+    setAdjustments(r);setupFrame();toolState();showMode('result');
+    notify(same?'Settings and framing restored.':'Loaded channel, contrast and background. Kept this image’s framing.');
+  }catch(e){notify(e.message,true,5500)}
+  $('settings').value='';
+}
+on('browse',()=>$('file').click());on('openTop',()=>$('file').click());
+$('file').onchange=e=>load(e.target.files[0]);
+$('settings').onchange=e=>{if(e.target.files[0])restore(e.target.files[0])};
+on('demo',()=>openImage(demo()));
+document.addEventListener('paste',e=>{if(e.clipboardData?.files?.length){e.preventDefault();load(e.clipboardData.files[0])}});
+let enters=0;
+window.addEventListener('dragenter',e=>{e.preventDefault();if(e.dataTransfer.types.includes('Files')){enters++;$('dragMask').hidden=false}});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('dragleave',()=>{enters=Math.max(0,enters-1);if(!enters)$('dragMask').hidden=true});
+window.addEventListener('drop',e=>{
+  e.preventDefault();enters=0;$('dragMask').hidden=true;
+  if(e.dataTransfer.files.length!==1)return notify('Drop one gel at a time.',true);
+  load(e.dataTransfer.files[0]);
+});
+on('best',()=>chooseChannel(initial.channel));on('range',()=>{auto=false;black=0;white=max;applyLevels()});
+on('auto',()=>{auto=true;[black,white]=autoLevels(adjusted,frame.w,frame.h,im.depth);applyLevels()});
+for(let id of ['black','white']){
+  $(id).oninput=e=>setLevel(id,e.target.valueAsNumber);
+  $(id+'N').onchange=e=>setLevel(id,e.target.valueAsNumber);
+}
+let handle;
+function histVal(e){const b=$('hist').getBoundingClientRect();return cap(round(max*(e.clientX-b.left)/b.width),0,max)}
+$('hist').onpointerdown=e=>{
+  $('hist').setPointerCapture(e.pointerId);const v=histVal(e);
+  handle=Math.abs(v-black)<Math.abs(v-white)?'black':'white';setLevel(handle,v);
+};
+$('hist').onpointermove=e=>{if(handle)setLevel(handle,histVal(e))};
+$('hist').onlostpointercapture=()=>{handle=null};
+$('highlight').onchange=()=>{if(mode==='source')showMode('result');applyLevels()};
+$('bg').onchange=updateField;
+$('amount').oninput=updateField;
+$('radius').oninput=()=>{$('radiusO').textContent=$('radius').value+' px'};
+$('radius').onchange=()=>{ref=null;updateField()};
+$('angle').oninput=e=>setRotation(e.target.valueAsNumber);
+$('angleN').onchange=e=>setRotation(e.target.valueAsNumber||0);
+on('zero',()=>{turn=0;setRotation(0)});
+on('left',()=>{turn=(turn-90)%360;syncRotation()});on('right',()=>{turn=(turn+90)%360;syncRotation()});
+on('tilt',()=>{
+  const a=rotate(raw,frame.w,frame.h,turn,im.depth);
+  const t=estimateTilt(a.pixels,a.w,a.h);
+  setRotation(t);
+  notify(t?'Estimated correction '+t+'°. Check the bands.':'No clear tilt detected. Draw a line for manual alignment.');
+});
+on('straight',()=>{
+  drawLine=!drawLine;drag=null;
+  if(drawLine&&mode==='both')showMode('result');
+  toolState();
+});
+for(let el of document.querySelectorAll('[data-mode]'))el.onclick=()=>{drawLine=false;toolState();showMode(el.dataset.mode)};
+on('drawBox',()=>{newBox=!newBox;toolState()});
+on('crop',startCrop);on('apply',()=>finishCrop(true));on('cancel',()=>finishCrop(false));
+on('full',()=>{cropBox=fullBox(im);newBox=false;toolState()});on('suggestCrop',()=>{cropBox={...initial.frame};newBox=false;toolState()});
+on('reset',()=>{drawLine=false;$('highlight').checked=false;defaultSettings();setupFrame();showMode('result');toolState();notify('Automatic settings restored.')});
+on('plus',()=>{zoom=Math.min(12,zoom*1.35);refresh()});
+on('minus',()=>{zoom=Math.max(1,zoom/1.35);refresh()});
+on('fit',()=>{resetView();refresh()});on('zoom',()=>{resetView();refresh()});
+function menu(show){$('menu').hidden=!show;$('more').setAttribute('aria-expanded',show)}
+on('more',()=>menu($('menu').hidden));on('save',()=>save('tif'));on('savePNG',()=>save('png'));on('saveSettings',()=>save('json'));on('loadSettings',()=>$('settings').click());
+document.addEventListener('click',e=>{if(!e.target.closest('#more'))menu(false)});
+on('askHelp',()=>$('help').showModal());on('helpBtn',()=>$('help').showModal());on('closeHelp',()=>$('help').close());
+window.addEventListener('keydown',e=>{
+  if($('help').open||!im)return;
+  if(e.key==='Escape'){
+    menu(false);if(cropBox)finishCrop(false);drawLine=false;drag=null;toolState();return;
+  }
+  if(e.key==='Enter'&&e.target.type==='number'){e.target.blur();return}
+  if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Enter'&&cropBox&&e.target.tagName!=='BUTTON'){finishCrop(true);return}
+  if(!cropBox&&!drawLine&&e.code==='Space'&&!(e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))){e.preventDefault();peeking=true;refresh()}
+  if(e.key==='+'||e.key==='=')$('plus').click();if(e.key==='-')$('minus').click();
+});
+function unpeek(){peeking=false;refresh()}
+window.addEventListener('keyup',e=>{if(e.code==='Space')unpeek()});
+window.addEventListener('blur',unpeek);
+</script></body></html>
