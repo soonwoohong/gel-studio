@@ -143,14 +143,14 @@ header{min-height:55px;position:sticky;top:0}.brand{font-size:17px;gap:6px}.bran
 <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006e64" stroke="none"/><path d="M6 8h4m-4 5h4m-4 4h4m-4 7h4m4-13h4m-4 6h4m-4 4h4m4-13h4m-4 7h4m-4 9h4" stroke="white" stroke-width="2.4"/></svg>Gel Studio<span class="local muted cluster"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Processed on your device</span></div>
 <div class="actions"><button class="subtle" id="askHelp">Quick guide</button>
 <button id="openTop" hidden aria-label="Open gel"><svg><use href="#folder"/></svg><span>Open gel</span></button>
-<div id="menuWrap" hidden><div class="cluster" id="export"><button class="accent" id="save"><svg><use href="#download"/></svg>Save TIFF</button><button class="accent" id="more" title="More formats and settings" aria-label="Other formats and settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button></div>
-<div id="menu" hidden><button id="savePNG">Save PNG · 8-bit</button><hr><button id="saveSettings">Save settings · JSON</button><button id="loadSettings">Load settings…</button><hr><button id="helpBtn">Quick guide</button></div></div>
+<div id="menuWrap" hidden><div class="cluster" id="export"><button class="accent" id="save"><svg><use href="#download"/></svg>Save PNG</button><button class="accent" id="more" title="More formats and settings" aria-label="Other formats and settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button></div>
+<div id="menu" hidden><button id="saveTIFF">Save TIFF</button><hr><button id="saveSettings">Save settings · JSON</button><button id="loadSettings">Load settings…</button><hr><button id="helpBtn">Quick guide</button></div></div>
 </div></header>
 <input type="file" id="file" accept=".tif,.tiff,.jpg,.jpeg,.png,.webp" hidden><input type="file" id="settings" accept=".json" hidden>
 <div id="hero">
 <div class="welcome"><div><div class="eyebrow">Protein gel editor</div>
 <h1>From color scan to grayscale gel.</h1>
-<p>Compare channels, adjust contrast and straighten your lanes. Save a new image with your settings recorded in the TIFF.</p>
+<p>Compare channels, adjust contrast and straighten your lanes. Save a PNG or export a TIFF with your settings.</p>
 <button class="link" id="demo">Try a simulated gel <span aria-hidden="true">→</span></button>
 </div>
 <div id="drop">
@@ -202,8 +202,8 @@ header{min-height:55px;position:sticky;top:0}.brand{font-size:17px;gap:6px}.bran
 <p><b>Uneven stain?</b> Even background estimates slow changes around the bands. Choose a radius larger than the broadest band and check for halos or loss of faint features. Turn it off for a global contrast adjustment alone.</p>
 <p><b>Straighten.</b> Auto estimates a small tilt. Or draw along an edge that should be horizontal or vertical. The image rotates to the nearer axis. Press Escape to cancel. Use + and − to zoom and drag to pan.</p>
 <p><b>Reuse adjustments.</b> Keep settings carries the channel, levels and background controls to the next compatible scan. Crop and rotation start fresh. Save settings from the arrow menu for later. Load them with the original open to restore its frame and rotation as well.</p>
-<p><b>Find your export.</b> Look in your browser’s Downloads list or the folder you selected when saving. For example, <code>scan.tif</code> becomes <code>scan_gel.tif</code>. Files stay on your device.</p>
-<p><b>Save a display copy.</b> TIFF retains the input sample depth and records settings. PNG is 8-bit. TIFF and JSON include the original filename. For quantitative work, use the original scan.</p></dialog>
+<p><b>Find your export.</b> Look in your browser’s Downloads list or the folder you selected when saving. For example, <code>scan.tif</code> becomes <code>scan_gel.png</code>. Files stay on your device.</p>
+<p><b>Save a display copy.</b> Save PNG downloads an 8-bit image. Choose Save TIFF from the arrow menu to retain the input sample depth and record settings. TIFF and JSON include the original filename. For quantitative work, use the original scan.</p></dialog>
 <script>
 'use strict';
 
@@ -786,7 +786,8 @@ function setLevel(id,v){
 function syncRotation() {
   $('angleN').value=angle;$('angle').min=-Math.max(7,Math.abs(angle));$('angle').max=Math.max(7,Math.abs(angle));$('angle').value=angle;
   const area=geometry(frame.w,frame.h,turn+angle);
-  $('outInfo').textContent='TIFF · '+area.w+' × '+area.h+' px · '+im.depth+'-bit grayscale';
+  $('outInfo').textContent='PNG · '+area.w+' × '+area.h+' px · 8-bit grayscale';
+  $('saveTIFF').textContent='Save TIFF · '+im.depth+'-bit';
   refresh();
 }
 function setRotation(next) {
@@ -1032,7 +1033,7 @@ on('plus',()=>{zoom=Math.min(12,zoom*1.35);refresh()});
 on('minus',()=>{zoom=Math.max(1,zoom/1.35);refresh()});
 on('fit',()=>{resetView();refresh()});on('zoom',()=>{resetView();refresh()});
 function menu(show){$('menu').hidden=!show;$('more').setAttribute('aria-expanded',show)}
-on('more',()=>menu($('menu').hidden));on('save',()=>save('tif'));on('savePNG',()=>save('png'));on('saveSettings',()=>save('json'));on('loadSettings',()=>$('settings').click());
+on('more',()=>menu($('menu').hidden));on('save',()=>save('png'));on('saveTIFF',()=>save('tif'));on('saveSettings',()=>save('json'));on('loadSettings',()=>$('settings').click());
 document.addEventListener('click',e=>{if(!e.target.closest('#more'))menu(false)});
 on('askHelp',()=>$('help').showModal());on('helpBtn',()=>$('help').showModal());on('closeHelp',()=>$('help').close());
 window.addEventListener('keydown',e=>{

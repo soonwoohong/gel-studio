@@ -8,9 +8,9 @@
 2. Open **Crop** to check the full frame. Confirm that the ladder, outer lanes and faint bands are included.
 3. Use **Compare** to check the suggested channel and contrast against the scan. **Show clipping** marks values outside the selected range in the preview only.
 4. If needed, choose **Auto** under **Rotation** or draw a line along a band or lane. **Even background** is optional and starts off.
-5. Click **Save TIFF** or open the arrow menu to save an 8-bit PNG or JSON settings.
+5. Click **Save PNG** for an 8-bit display copy. Open the arrow menu for **Save TIFF** at the original sample depth or to save JSON settings.
 
-Look in your browser’s **Downloads** list or the folder you chose when saving. A file named `scan.tif` produces `scan_gel.tif`, `scan_gel.png` or `scan_gel.json`.
+Look in your browser’s **Downloads** list or the folder you chose when saving. A file named `scan.tif` produces `scan_gel.png`, `scan_gel.tif` or `scan_gel.json`.
 
 ## Privacy and reproducibility
 
